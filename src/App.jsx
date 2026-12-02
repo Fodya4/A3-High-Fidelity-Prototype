@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BackgroundWaves from "./components/shared/BackgroundWaves";
 import StartScreen from "./components/screens/StartScreen";
 import TermsOfService from "./components/screens/TermsOfService";
@@ -8,6 +8,7 @@ import Marketplace from "./components/screens/Marketplace";
 import { buildProfile } from "./logic/profile";
 import { priceFor } from "./logic/pricing";
 import { createAuction } from "./logic/auction";
+import { playSound, startBackground } from "./lib/sounds";
 
 const MAX_PARTICIPANTS = 30;
 
@@ -19,6 +20,20 @@ function App() {
   // Every participant this session, newest first. Memory only: a reload clears it.
   const [participants, setParticipants] = useState([]);
   const [subjectCount, setSubjectCount] = useState(0);
+
+  // One listener for every button in the app: play its sound, and start the
+  // background music on the first click (browsers block audio until then).
+  // A button can choose a different sound with data-sound="…" (e.g. the photo Start button).
+  useEffect(() => {
+    function handleClick(event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      startBackground();
+      playSound(button.dataset.sound ?? "click");
+    }
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
+  }, []);
 
   function handleGameComplete({ portrait, snapshots, history }) {
     const number = subjectCount + 1;

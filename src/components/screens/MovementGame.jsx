@@ -23,6 +23,7 @@ import { MOVEMENT_VISUALS } from "../game/movementVisuals";
 import { MOVEMENTS } from "../../logic/movements";
 import { TOTAL_ROUNDS } from "../../logic/sequenceGame";
 import { capturePortrait } from "../../lib/capturePortrait";
+import { playSound } from "../../lib/sounds";
 import "./MovementGame.css";
 
 const LABELS = Object.fromEntries(
@@ -279,6 +280,13 @@ function MovementGame({ onComplete }) {
     });
   }
 
+  // Sound for every result: correct, or incorrect (wrong move or time-out).
+  // results is a new array after every attempt, and resets to [] each round (skipped).
+  useEffect(() => {
+    if (results.length === 0) return;
+    playSound(results.at(-1) ? "correct" : "incorrect");
+  }, [results]);
+
   // At the start of each perform phase, secretly pick one movement to photograph.
   useEffect(() => {
     if (phase !== "perform") return;
@@ -452,6 +460,7 @@ function MovementGame({ onComplete }) {
               className="button game__start"
               onClick={handleStart}
               disabled={!ready || !faceReady}
+              data-sound="pic_confirm" // the "photo taken" sound instead of the usual click
             >
               Start
             </button>
