@@ -1,5 +1,6 @@
 .analyzing {
   gap: 3rem;
+  position: relative;
 }
 
 /* A rounded box rather than a pill, since the title runs onto two lines. */
@@ -7,6 +8,8 @@
   max-width: 900px;
   padding: 0.4em 1.2em 0.5em;
   border-radius: 40px;
+  transition: border-color 0.8s ease, background 0.8s ease, box-shadow 0.8s ease,
+    color 0.8s ease;
 }
 
 .analyzing__progress {
@@ -21,4 +24,109 @@
   min-width: 4ch; /* room for "100%" without shifting the bar */
   text-align: right;
   font-size: var(--font-size-h4);
+}
+
+/* ===== Grim ending ===== */
+
+/* Dark red-to-black shade over the purple background; its opacity is set from the JS. */
+.analyzing__shade {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* above the background, below the content */
+  background: radial-gradient(
+    ellipse at center,
+    rgba(70, 0, 10, 0.75),
+    #050003 75%
+  );
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+/* Once turned: the bar and title shift from playful pink to danger red. */
+.analyzing--turned .progress__fill {
+  background: linear-gradient(
+    90deg,
+    var(--color-danger-deep),
+    var(--color-danger)
+  );
+  box-shadow: 0 0 18px var(--color-danger-glow);
+}
+
+.analyzing--turned .analyzing__title {
+  border-color: var(--color-danger);
+  background: linear-gradient(
+    135deg,
+    rgba(90, 6, 18, 0.9),
+    rgba(30, 2, 8, 0.9)
+  );
+  box-shadow: 0 0 28px var(--color-danger-glow);
+}
+
+.analyzing--turned .analyzing__percent {
+  color: var(--color-danger);
+}
+
+/* At 100%: red text with a faint glitch flicker. */
+.analyzing--done .analyzing__title {
+  color: var(--color-danger);
+  animation: glitch 2.4s steps(1) infinite;
+}
+
+@keyframes glitch {
+  0%,
+  88%,
+  100% {
+    text-shadow: none;
+    transform: none;
+  }
+  90% {
+    text-shadow: -3px 0 rgba(0, 255, 255, 0.6), 3px 0 rgba(255, 0, 60, 0.8);
+    transform: translateX(2px);
+  }
+  94% {
+    text-shadow: 3px 0 rgba(0, 255, 255, 0.6), -3px 0 rgba(255, 0, 60, 0.8);
+    transform: translateX(-2px);
+  }
+}
+
+/* The transfer log: monospace lines, each with a red square marker. */
+.analyzing__log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.analyzing__log li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  animation: log-in 0.4s ease-out both;
+}
+
+.analyzing__log li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--color-danger);
+  box-shadow: 0 0 8px var(--color-danger-glow);
+}
+
+@keyframes log-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

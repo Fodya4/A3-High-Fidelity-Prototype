@@ -20,6 +20,10 @@
   --color-green: #a3e635;
   --color-red: #f05252;
 
+  --color-danger: #e5243b;
+  --color-danger-deep: #5a0612;
+  --color-danger-glow: rgba(229, 36, 59, 0.6);
+
   /* Buttons */
   --color-button: #4a5c96;
   --color-button-hover: #5a6fb0;

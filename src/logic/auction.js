@@ -1,6 +1,7 @@
 // Fictional bidders and what they say they'll use the data for.
 // PLACEHOLDER: the group can rename these (search each name first to avoid matching a real company).
-const BIDDERS = [
+// Exported so the marketplace's "About" page can list DataMarket's partners.
+export const BIDDERS = [
   {
     name: "Varnex Workforce Analytics",
     use: "Workforce productivity monitoring",
