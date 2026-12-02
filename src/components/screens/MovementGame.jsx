@@ -2,37 +2,48 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useCamera } from "../../hooks/useCamera";
 import { useBodyPose } from "../../hooks/useBodyPose";
 import { useMovementDetector } from "../../hooks/useMovementDetector";
-import { useSequenceGame, TIMING } from "../../hooks/useSequenceGame";
+import {
+  useSequenceGame,
+  TIMING,
+  memoriseDuration,
+} from "../../hooks/useSequenceGame";
 import { useFaceInFrame } from "../../hooks/useFaceInFrame";
+import { usePositionCheck } from "../../hooks/usePositionCheck";
 import PoseOverlay from "../camera/PoseOverlay";
+import FaceGuide from "../camera/FaceGuide";
+import PositionIllustration from "../game/PositionIllustration";
+import MovementIcon from "../game/MovementIcon";
+import {
+  MemoriseTimer,
+  TimerRing,
+  ResultBars,
+  ResultFlash,
+} from "../game/GameWidgets";
+import { MOVEMENT_VISUALS } from "../game/movementVisuals";
 import { MOVEMENTS } from "../../logic/movements";
 import { TOTAL_ROUNDS } from "../../logic/sequenceGame";
 import { capturePortrait } from "../../lib/capturePortrait";
-// Diagrams are imported (not referenced by path) so Vite adds the right base path for GitHub Pages.
-import rightArmUp from "../../assets/movements/right-arm-up.png";
-import leftArmUp from "../../assets/movements/left-arm-up.png";
-import bothArmsUp from "../../assets/movements/both-arms-up.png";
-import armsToTheSide from "../../assets/movements/arms-to-the-side.png";
-import handsOnHead from "../../assets/movements/hands-on-head.png";
 import "./MovementGame.css";
 
 const LABELS = Object.fromEntries(
   MOVEMENTS.map((movement) => [movement.id, movement.label])
 );
 
-// Which diagram goes with which movement id.
-const DIAGRAMS = {
-  raiseRightHand: rightArmUp,
-  raiseLeftHand: leftArmUp,
-  bothHandsUp: bothArmsUp,
-  tPose: armsToTheSide,
-  handsOnHead: handsOnHead,
-};
-
 const TITLES = {
   instructions: "Instructions",
-  memorise: "Please Remember the Following Sequence:",
-  perform: "Now do the Movement Sequence:",
+  position: "Get Into Position",
+  memorise: "Memorize The Sequence!",
+  perform: "Do The Sequence!",
+};
+
+// Live guidance on the "Get Into Position" screen, one per checkPosition result.
+const POSITION_MESSAGES = {
+  "not-visible": "Step into the frame",
+  "too-close": "Step back a little",
+  "too-far": "Come a bit closer",
+  stretch: "Now stretch your arms out wide",
+  "in-pose": "Hold it…",
+  passed: "Perfect! Stay right here",
 };
 
 // Captions for candid photos, by what the visitor was doing at the time.
@@ -44,19 +55,24 @@ const PHASE_ACTIVITY = {
 };
 
 const MOVE_SECONDS = Math.round(TIMING.moveTimeoutMs / 1000); // per-movement countdown
+const COUNTDOWN_MS = TIMING.countdownFrom * 1000 + TIMING.goMs;
 const FINISH_DELAY_MS = 2500; // pause on "processing" before handing off to the next screen
 const SNAPSHOT_MAX_WIDTH = 360; // in-game photos are smaller than the thumbnail
+const POSITION_TO_GAME_MS = 2000; // pause on "Perfect!" before the game starts
 
 // Candid photos: up to CANDID_MAX, each a random 4–9 seconds after the last.
 const CANDID_MAX = 8;
 const CANDID_MIN_GAP_MS = 4000;
 const CANDID_MAX_GAP_MS = 9000;
 
-// Which screen layout each game phase uses.
-function layoutFor(phase) {
-  if (phase === "idle") return "instructions"; // Screen 3
-  if (phase === "show") return "memorise"; // Screen 4
-  return "perform"; // Screen 5 (countdown, perform, feedback, finished)
+// Which screen layout to show.
+//   stage: 'instructions' (Screen 3) → 'position' (trial) → 'game'
+//   during the game, the game phase decides: memorise (Screen 4) or perform (Screen 5)
+function layoutFor(stage, phase) {
+  if (stage === "instructions") return "instructions";
+  if (stage === "position") return "position";
+  if (phase === "show") return "memorise";
+  return "perform";
 }
 
 // Milliseconds since Start, as a surveillance-style "mm:ss" timecode.
@@ -67,54 +83,70 @@ function formatTimecode(ms) {
   return `${minutes}:${seconds}`;
 }
 
-// Screen 3 text, from the group's Figma (steps 3 and 4 reworded: no reset needed).
+// Screen 3: just what's needed right now. Game rules come on the next screen.
 function InstructionsPanel() {
   return (
-    <div className="panel game__instructions">
-      <p>
-        Welcome to Complete the Sequence, an interactive movement-based game
-        where your movements generate a personalized image.
+    <div className="panel panel--accent game__instructions">
+      <p className="game__lead">
+        Welcome to <strong>Complete the Sequence</strong>, a movement game where
+        your moves generate a personalized image.
       </p>
-      <ol>
+      <ol className="game__steps">
+        <li>Stand in front of the camera.</li>
+        <li>Fit your face inside the outline.</li>
         <li>
-          Stand in front of the camera and make sure your upper body is fully
-          visible.
-        </li>
-        <li>Follow the movement instructions displayed on the screen.</li>
-        <li>
-          Hold each position for a moment to give the system time to register
-          your movement.
-        </li>
-        <li>
-          Once your movement is recognized, move straight on to the next one.
-        </li>
-        <li>
-          Complete all the movement challenges to generate and reveal your
-          personalized image.
+          When the outline turns green, press <strong>Start</strong>.
         </li>
       </ol>
-      <p>Pay close attention to the instructions and complete the sequence!</p>
     </div>
   );
 }
 
-// Screen 4: the round's movements as numbered diagram cards.
-function MemorisePanel({ sequence }) {
+// Trial screen: how far back to stand, then the game rules in three short lines.
+function PositionPanel() {
   return (
-    <div className="panel game__memorise">
-      <ol className="game__diagrams">
-        {sequence.map((id, index) => (
-          <li key={index} className="game__diagram">
-            <span className="game__diagram-number">{index + 1}</span>
-            <img
-              src={DIAGRAMS[id]}
-              alt={LABELS[id]}
-              className="game__diagram-image"
-            />
-          </li>
-        ))}
+    <div className="panel panel--accent game__instructions game__position">
+      <PositionIllustration />
+      <ol className="game__steps">
+        <li>Step back until your arms fit on screen.</li>
+        <li>Stretch your arms out wide and hold.</li>
+        <li>When the bar fills up, the game begins!</li>
       </ol>
+      <div className="game__rules">
+        <h2 className="game__rules-title">How to play</h2>
+        <ul>
+          <li>Memorize the moves.</li>
+          <li>Do them in order.</li>
+          <li>Hold each move until it registers.</li>
+        </ul>
+      </div>
     </div>
+  );
+}
+
+// Screen 4: the round's movements as numbered neon tiles, plus the memorise timer.
+function MemorisePanel({ sequence, round }) {
+  return (
+    <>
+      <div className="panel game__memorise">
+        <ol className="game__diagrams">
+          {sequence.map((id, index) => (
+            <li key={index} className="game__diagram">
+              <span className="game__diagram-number">{index + 1}</span>
+              <MovementIcon id={id} />
+              <p className="game__diagram-label">
+                {MOVEMENT_VISUALS[id].short}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {/* key: a fresh timer (and animation) every round */}
+      <MemoriseTimer
+        key={round}
+        durationMs={memoriseDuration(sequence.length)}
+      />
+    </>
   );
 }
 
@@ -132,55 +164,55 @@ function SecondsCountdown({ from, endLabel }) {
   return count > 0 ? count : endLabel;
 }
 
-// Screen 5's right-hand side: what to do, the big number, and the latest result.
+// Screen 5's right-hand side: what to do now, the timer ring, and a short note.
 function PerformPanel({ state, inFrame }) {
   const { phase, round, progress, sequence, results, passed } = state;
 
   let label = "";
-  let big = null;
-  let status = "";
+  let ring = null;
+  let note = "";
 
   if (phase === "countdown") {
     label = "Get ready";
-    big = (
-      <SecondsCountdown
-        key={`countdown-${round}`}
-        from={TIMING.countdownFrom}
-        endLabel="Go!"
-      />
+    ring = (
+      <TimerRing key={`countdown-${round}`} durationMs={COUNTDOWN_MS}>
+        <SecondsCountdown from={TIMING.countdownFrom} endLabel="Go!" />
+      </TimerRing>
     );
   }
 
   if (phase === "perform") {
-    const current = results.length + 1;
-    const lastResult = results.at(-1); // undefined before the first attempt
-    label = `Do Movement ${current}`;
-    // New key per movement, so the 8-second countdown restarts after every attempt.
-    big = (
-      <SecondsCountdown
+    label = `Do Movement ${results.length + 1}`;
+    // New key per movement, so the ring and the seconds restart after every attempt.
+    ring = (
+      <TimerRing
         key={`move-${round}-${progress}`}
-        from={MOVE_SECONDS}
-        endLabel="0"
-      />
+        durationMs={TIMING.moveTimeoutMs}
+      >
+        <SecondsCountdown from={MOVE_SECONDS} endLabel="0" />
+      </TimerRing>
     );
-    if (!inFrame) status = "Step into frame";
-    else if (lastResult !== undefined) {
-      status = `Movement ${current - 1}: ${
-        lastResult ? "Correct" : "Incorrect"
-      }`;
-    }
+    if (!inFrame) note = "Step into frame";
   }
 
   if (phase === "feedback") {
     const correctCount = results.filter(Boolean).length;
     label = `Round ${round} complete`;
-    big = `${correctCount}/${sequence.length}`;
-    status = passed ? "Well done, correct sequence" : "Incorrect sequence";
+    ring = (
+      <TimerRing
+        tone={passed ? "passed" : "failed"}
+      >{`${correctCount}/${sequence.length}`}</TimerRing>
+    );
+    // Spells out the rule, so visitors understand why the next round is longer or not.
+    note = passed
+      ? "Perfect round! The next round adds a move."
+      : "Next round: same length, new moves.";
   }
 
   if (phase === "finished") {
     label = "Sequence complete";
-    status = "Processing your results…";
+    ring = <TimerRing tone="passed">✓</TimerRing>;
+    note = "Processing your results…";
   }
 
   return (
@@ -189,10 +221,9 @@ function PerformPanel({ state, inFrame }) {
         Round {round} of {TOTAL_ROUNDS}
       </p>
       <p className="game__perform-label">{label}</p>
-      <p className="game__big-number countdown-number">{big}</p>
-      {/* aria-live: screen readers announce results as they appear */}
+      {ring}
       <p className="game__status" aria-live="polite">
-        {status}
+        {note}
       </p>
     </div>
   );
@@ -209,11 +240,22 @@ function MovementGame({ onComplete }) {
   const game = useSequenceGame();
   const { phase, round, sequence, results } = game.state;
 
+  // Where the visitor is before the game itself: 'instructions' → 'position' → 'game'.
+  const [stage, setStage] = useState("instructions");
+
   const ready = poseStatus === "detecting";
-  // Face check only runs on the instructions screen, before the game starts.
-  const faceReady = useFaceInFrame(posesRef, {
-    enabled: ready && phase === "idle",
+  // Face check only runs on the instructions screen.
+  const faceReady = useFaceInFrame(posesRef, videoRef, {
+    enabled: ready && stage === "instructions",
   });
+  // Position check only runs on the trial screen.
+  const { status: positionStatus, holdProgress } = usePositionCheck(
+    posesRef,
+    videoRef,
+    {
+      enabled: ready && stage === "position",
+    }
+  );
 
   // Photos are held in refs: the game screen never displays them.
   const portraitRef = useRef(null); // the thumbnail, taken at Start
@@ -222,7 +264,8 @@ function MovementGame({ onComplete }) {
   const startedAtRef = useRef(0); // when Start was pressed, for timecodes
 
   // Takes one in-game photo and records what the visitor was doing.
-  function takeSnapshot(activity) {
+  // details: { kind: 'movement' | 'candid', correct?: boolean } — used by the price receipt.
+  function takeSnapshot(activity, details) {
     const src = capturePortrait(videoRef.current, {
       maxWidth: SNAPSHOT_MAX_WIDTH,
     });
@@ -232,6 +275,7 @@ function MovementGame({ onComplete }) {
       round,
       activity,
       time: formatTimecode(performance.now() - startedAtRef.current),
+      ...details,
     });
   }
 
@@ -247,7 +291,7 @@ function MovementGame({ onComplete }) {
   // Candid photos at random moments throughout the game, whatever the visitor is doing.
   // useEffectEvent: the timer always sees the latest phase and round without restarting.
   const takeCandid = useEffectEvent(() =>
-    takeSnapshot(PHASE_ACTIVITY[phase] ?? "In session")
+    takeSnapshot(PHASE_ACTIVITY[phase] ?? "In session", { kind: "candid" })
   );
   const playing = phase !== "idle" && phase !== "finished";
 
@@ -276,7 +320,8 @@ function MovementGame({ onComplete }) {
     const plan = capturePlanRef.current;
     // results.length is the number of the attempt happening right now (0-based).
     if (plan && plan.round === round && plan.index === results.length) {
-      takeSnapshot(LABELS[id]);
+      const expected = sequence[results.length];
+      takeSnapshot(LABELS[id], { kind: "movement", correct: id === expected });
     }
     game.reportMovement(id);
   }
@@ -286,13 +331,27 @@ function MovementGame({ onComplete }) {
     onMovement: handleMovement,
   });
 
+  // Start on the instructions screen: take the portrait, then move to the trial.
   function handleStart() {
     if (!faceReady) return; // safety: never capture without a face in frame
     portraitRef.current = capturePortrait(videoRef.current);
     snapshotsRef.current = [];
     startedAtRef.current = performance.now();
-    game.start();
+    setStage("position");
   }
+
+  // Once they've passed the position check, pause on "Perfect!", then start the game.
+  const beginGame = useEffectEvent(() => {
+    setStage("game");
+    game.start();
+  });
+  const positionPassed = stage === "position" && positionStatus === "passed";
+
+  useEffect(() => {
+    if (!positionPassed) return;
+    const timeoutId = setTimeout(beginGame, POSITION_TO_GAME_MS);
+    return () => clearTimeout(timeoutId);
+  }, [positionPassed]);
 
   // When the game finishes, wait briefly, then hand everything to App.
   const finish = useEffectEvent(() => {
@@ -310,11 +369,15 @@ function MovementGame({ onComplete }) {
     return () => clearTimeout(timeoutId);
   }, [finished]);
 
-  const layout = layoutFor(phase);
+  const layout = layoutFor(stage, phase);
+  const showFlash =
+    layout === "perform" &&
+    results.length > 0 &&
+    (phase === "perform" || phase === "feedback");
 
-  let cameraLabel = "Player Ready";
+  let cameraLabel = "Player Ready ✓";
   if (!ready) cameraLabel = "Loading camera…";
-  else if (!faceReady) cameraLabel = "Waiting for player…";
+  else if (!faceReady) cameraLabel = "Fit your face in the outline";
 
   return (
     <section className={`screen game game--${layout}`}>
@@ -326,7 +389,10 @@ function MovementGame({ onComplete }) {
       <div className="game__body">
         <div className="game__side">
           {layout === "instructions" && <InstructionsPanel />}
-          {layout === "memorise" && <MemorisePanel sequence={sequence} />}
+          {layout === "position" && <PositionPanel />}
+          {layout === "memorise" && (
+            <MemorisePanel sequence={sequence} round={round} />
+          )}
           {layout === "perform" && (
             <PerformPanel state={game.state} inFrame={detector.inFrame} />
           )}
@@ -344,12 +410,40 @@ function MovementGame({ onComplete }) {
             )}
             <div className="game__camera">
               <video ref={videoRef} className="game__video" playsInline muted />
-              <PoseOverlay
-                videoRef={videoRef}
-                posesRef={posesRef}
-                connections={connections}
-              />
+              {/* Skeleton hidden on the instructions screen so the face outline reads clearly. */}
+              {layout !== "instructions" && (
+                <PoseOverlay
+                  videoRef={videoRef}
+                  posesRef={posesRef}
+                  connections={connections}
+                />
+              )}
+              {layout === "instructions" && <FaceGuide ready={faceReady} />}
+              {layout === "position" && (
+                <p
+                  className={`game__position-status game__position-status--${positionStatus}`}
+                  aria-live="polite"
+                >
+                  {POSITION_MESSAGES[positionStatus]}
+                </p>
+              )}
+              {/* key: a fresh badge for every new result */}
+              {showFlash && (
+                <ResultFlash
+                  key={`${round}-${results.length}`}
+                  correct={results.at(-1)}
+                />
+              )}
             </div>
+
+            {layout === "position" && (
+              <div className="game__hold" aria-hidden="true">
+                <div
+                  className="game__hold-fill"
+                  style={{ width: `${holdProgress * 100}%` }}
+                />
+              </div>
+            )}
           </div>
 
           {layout === "instructions" && (
@@ -364,6 +458,11 @@ function MovementGame({ onComplete }) {
           )}
         </div>
       </div>
+
+      {/* Screen 5: one bar per movement, under the camera and timer */}
+      {layout === "perform" && (
+        <ResultBars sequence={sequence} results={results} phase={phase} />
+      )}
     </section>
   );
 }

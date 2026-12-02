@@ -16,9 +16,10 @@ const [termsTitle, ...termsLines] = termsText
 function TermsOfService({ onAccept }) {
   return (
     <section className="screen consent">
+      {/* Title and subtitle share one pink pill, as in the Figma. */}
       <div className="consent__header">
-        <h1 className="screen-title">Consent Form</h1>
-        <p className="screen-subtitle">
+        <h1 className="consent__title">Consent Form</h1>
+        <p className="consent__subtitle">
           To generate your artwork, we require your consent.
         </p>
       </div>

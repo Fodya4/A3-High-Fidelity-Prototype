@@ -1,21 +1,26 @@
-// PLACEHOLDER: replace with the installation's real name.
-const GAME_TITLE = "Complete The Sequence";
+import CornerFrame from "../shared/CornerFrame";
+import "./StartScreen.css";
 
-// The landing screen: gives the experience a "game" feel before the consent form.
+// Screen 1: the landing screen.
 function StartScreen({ onBegin }) {
   return (
-    <section style={{ textAlign: "center", paddingTop: "15vh" }}>
-      <h1 style={{ fontSize: "4rem", marginBottom: "1rem" }}>{GAME_TITLE}</h1>
-      {/* PLACEHOLDER tagline */}
-      <p style={{ fontSize: "1.25rem", marginBottom: "2rem" }}>
-        A movement memory game
+    <section className="screen start-screen">
+      <div className="panel start-screen__card">
+        <CornerFrame className="start-screen__frame">
+          <h1 className="start-screen__title">Complete the Sequence</h1>
+        </CornerFrame>
+      </div>
+
+      <p className="start-screen__tagline">
+        Generate your personalized artwork with a memory-based movement game
       </p>
+
       <button
         type="button"
+        className="button start-screen__button"
         onClick={onBegin}
-        style={{ fontSize: "1.25rem", padding: "0.75rem 2rem" }}
       >
-        Begin
+        Start Game
       </button>
     </section>
   );

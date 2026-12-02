@@ -27,10 +27,10 @@
   gap: 1rem;
 }
 
-/* position: relative so the skeleton canvas can sit exactly on top of the video. */
+/* position: relative so the skeleton, face outline, status pill and result badge can sit on top. */
 .game__camera {
   position: relative;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background: #000;
 }
@@ -44,13 +44,14 @@
 
 .game__error {
   margin: 0;
-  color: #ff6b6b;
+  color: var(--color-red);
 }
 
 /* ===== Screen 3: instructions on the left, camera + Start on the right ===== */
 .game--instructions .game__body {
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   grid-template-areas: "side camera";
+  align-items: center;
 }
 
 .game__camera-label {
@@ -65,25 +66,142 @@
   line-height: 1.45;
 }
 
-.game__instructions p {
+.game__lead {
   margin: 0;
 }
 
-.game__instructions ol {
-  margin: 1.25rem 0;
+/* Big, spaced-out numbered steps: one short idea per line. */
+.game__steps {
+  margin: 1.5rem 0 0;
   padding-left: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.game__steps li::marker {
+  color: var(--color-teal);
+  font-weight: 700;
 }
 
 .game__start {
   width: 100%;
   max-width: 330px;
+  font-size: var(--font-size-h3);
 }
 
-/* ===== Screen 4: diagrams full width, camera hidden ===== */
+/* ===== Trial screen: illustration + steps on the left, larger camera on the right ===== */
+.game--position .game__body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas: "side camera";
+  align-items: center;
+}
+
+.game__position .game__steps {
+  margin-top: 0.5rem;
+}
+
+.game__rules {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.game__rules-title {
+  margin: 0 0 0.5rem;
+  font-size: var(--font-size-h4);
+  color: var(--color-pink);
+}
+
+.game__rules ul {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.position-illustration {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto 1rem;
+}
+
+.position-illustration__frame {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+}
+
+.position-illustration__figure {
+  fill: none;
+  stroke: var(--neon-cyan);
+  stroke-width: 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--neon-cyan));
+}
+
+.position-illustration__figure circle {
+  fill: var(--neon-cyan);
+}
+
+.position-illustration__joints circle {
+  fill: #ffffff;
+}
+
+.position-illustration__x {
+  stroke: var(--color-pink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+/* The live guidance pill over the top of the camera. */
+.game__position-status {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  padding: 0.35rem 1.25rem;
+  border: 3px solid var(--color-pink);
+  border-radius: 999px;
+  background: rgba(36, 8, 122, 0.85);
+  font-size: var(--font-size-h4);
+  white-space: nowrap;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Neutral instruction: teal. Holding or passed: green. Problems keep the pink. */
+.game__position-status--stretch {
+  border-color: var(--color-teal);
+}
+
+.game__position-status--in-pose,
+.game__position-status--passed {
+  border-color: var(--color-green);
+  box-shadow: 0 0 18px rgba(163, 230, 53, 0.55);
+}
+
+/* Fills up while the visitor holds the arms-out pose. */
+.game__hold {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.game__hold-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-green);
+  transition: width 0.1s linear;
+}
+
+/* ===== Screen 4: neon tiles full width, camera hidden ===== */
 .game--memorise .game__body {
   grid-template-columns: 1fr;
   grid-template-areas: "side";
-  max-width: 1200px;
+  max-width: 1100px;
 }
 
 .game--memorise .game__side {
@@ -91,7 +209,7 @@
 }
 
 /* Visually hidden but still playing, so detection and the webcam keep running.
-     (display: none can pause video in some browsers, so we avoid it.) */
+   (display: none can pause video in some browsers, so we avoid it.) */
 .game--memorise .game__camera-column {
   position: absolute;
   width: 1px;
@@ -103,39 +221,97 @@
 }
 
 .game__memorise {
-  padding: 3rem 2.5rem;
+  padding: 2.5rem 2rem;
 }
 
+/* At most three tiles per row: 4–6 movements wrap into two rows, centred. */
 .game__diagrams {
   list-style: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
+  max-width: 820px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2rem;
+  gap: 2rem 2.5rem;
 }
 
 .game__diagram {
+  flex: 0 0 calc((100% - 2 * 2.5rem) / 3);
+  max-width: 210px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  width: clamp(150px, 16vw, 260px);
+  gap: 0.9rem;
 }
 
 .game__diagram-number {
   font-size: var(--font-size-h2);
+  font-weight: 700;
+  line-height: 1;
 }
 
-.game__diagram-image {
-  display: block;
+.game__diagram-label {
+  margin: 0;
+  padding: 0.3rem 1rem;
+  border: 2px solid rgba(110, 231, 211, 0.7);
+  border-radius: 10px;
+  background: var(--color-button);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* The neon tile: its colour comes from --icon-color, set per movement. */
+.move-tile {
   width: 100%;
-  height: auto;
-  border-radius: 6px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--icon-color);
+  border-radius: 22%;
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--icon-color) 22%, #0b0630),
+    #07041c 78%
+  );
+  box-shadow: 0 0 18px var(--icon-color),
+    inset 0 0 18px color-mix(in srgb, var(--icon-color) 35%, transparent);
 }
 
-/* ===== Screen 5: camera on the left, instructions + countdown on the right ===== */
+.move-tile__figure {
+  width: 82%;
+  height: 82%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px var(--icon-color));
+}
+
+.move-tile__body,
+.move-tile__head {
+  fill: var(--icon-color);
+}
+
+.move-tile__body {
+  opacity: 0.85;
+}
+
+.move-tile__limb {
+  fill: none;
+  stroke: var(--icon-color);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.move-tile__leg {
+  stroke-width: 8;
+}
+
+.move-tile__joints circle {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 3px #ffffff);
+}
+
+/* ===== Screen 5: camera on the left, label + ring on the right, result bars below ===== */
 .game--perform .game__body {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   grid-template-areas: "camera side";
@@ -150,7 +326,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .game__round {
@@ -162,26 +338,21 @@
 .game__perform-label {
   margin: 0;
   font-size: var(--font-size-h2);
+  font-weight: 600;
 }
 
-/* min-height keeps the layout steady when the number is blank. */
-.game__big-number {
-  margin: 0;
-  font-size: var(--font-size-start-title);
-  font-weight: 500;
-  line-height: 1;
-  min-height: 1em;
-}
-
+/* min-height keeps the layout steady when the note is empty. */
 .game__status {
   margin: 0;
-  font-size: var(--font-size-h3);
+  font-size: var(--font-size-h4);
   min-height: 1.5em;
+  max-width: 22rem;
 }
 
 /* ===== Narrow screens: stack in one column ===== */
 @media (max-width: 900px) {
   .game--instructions .game__body,
+  .game--position .game__body,
   .game--perform .game__body {
     grid-template-columns: 1fr;
     grid-template-areas: "camera" "side";

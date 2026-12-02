@@ -1,21 +1,42 @@
 /* ===== Theme tokens: the design system lives here ===== */
 :root {
-  /* Colours */
-  --color-bg: #171717;
-  --color-panel: #262626;
-  --color-text: #f7f7f5;
-  --color-text-muted: #929191;
-  --color-button: #d9d9d9;
-  --color-button-hover: #f7f7f5;
-  --color-button-text: #171717;
+  /* Background (purple gradient, see body below) */
+  --color-bg: #24087a;
+  --color-bg-light: #7b2ff7;
+
+  /* Text */
+  --color-text: #ffffff;
+  --color-text-muted: rgba(255, 255, 255, 0.72);
+
+  /* Glass panels */
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.28);
+
+  /* Accents */
+  --color-pink: #f08ae0;
+  --color-pink-deep: #ec6fae;
+  --color-teal: #6ee7d3;
+  --color-blue: #4c8df6;
+  --color-green: #a3e635;
+  --color-red: #f05252;
+
+  /* Buttons */
+  --color-button: #4a5c96;
+  --color-button-hover: #5a6fb0;
+  --color-button-text: #ffffff;
+
+  /* One neon colour per movement icon */
+  --neon-purple: #b26bff;
+  --neon-green: #7cf24a;
+  --neon-cyan: #58d6f2;
+  --neon-yellow: #ffc63d;
+  --neon-magenta: #ff5fc6;
 
   /* Fonts */
   --font: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace; /* countdown numbers */
 
-  /* Font sizes, from the design system (Figma "pts" = px).
-       The large sizes scale down on narrower screens but never exceed the design value.
-       The middle vw value is the design size relative to a 1440px-wide frame. */
+  /* Font sizes (Figma "pts" = px). Large sizes scale down on narrow screens. */
   --font-size-start-title: clamp(3rem, 6.67vw, 6rem); /* 96px */
   --font-size-title: clamp(2.5rem, 4.44vw, 4rem); /* 64px */
   --font-size-h1: clamp(1.75rem, 2.78vw, 2.5rem); /* 40px */
@@ -25,8 +46,8 @@
   --font-size-body: 1.125rem; /* 18px */
 
   /* Shapes */
-  --radius-panel: 16px;
-  --radius-button: 10px;
+  --radius-panel: 20px;
+  --radius-button: 12px;
 
   color-scheme: dark;
 }
@@ -43,8 +64,21 @@ body {
   margin: 0;
 }
 
+/* Bright violet in the top-left and bottom-right corners, deep indigo through the middle. */
 body {
-  background: var(--color-bg);
+  min-height: 100vh;
+  background: radial-gradient(
+      ellipse 55% 60% at 0% 0%,
+      rgba(123, 47, 247, 0.95),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 50% 55% at 100% 100%,
+      rgba(123, 47, 247, 0.85),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #3d12c0 0%, #24087a 45%, #1e0670 70%, #3a10b0 100%);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font);
   font-size: var(--font-size-body);
@@ -52,8 +86,40 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* isolation lets the decorative layers sit behind content but above the body background. */
 .app {
+  position: relative;
   min-height: 100vh;
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+/* The wave shapes (BackgroundWaves.jsx), fixed to the screen behind everything. */
+.background-waves {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Soft glow in the bottom-left corner. */
+.app::after {
+  content: "";
+  position: fixed;
+  bottom: -20vw;
+  left: -14vw;
+  width: 40vw;
+  height: 40vw;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(150, 80, 255, 0.35),
+    transparent 65%
+  );
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* ===== Shared layout ===== */
@@ -70,8 +136,18 @@ body {
   text-align: center;
 }
 
+/* Screen titles are glowing pink-bordered pills ("Instructions", "Memorize The Sequence!"…). */
 .screen-title {
   margin: 0;
+  padding: 0.1em 0.9em 0.15em;
+  border: 4px solid var(--color-pink);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(175, 85, 225, 0.85),
+    rgba(125, 60, 205, 0.85)
+  );
+  box-shadow: 0 0 24px rgba(240, 138, 224, 0.45);
   font-size: var(--font-size-title);
   font-weight: 500;
   line-height: 1.2;
@@ -84,26 +160,38 @@ body {
   line-height: 1.4;
 }
 
+/* Frosted-glass panel. */
 .panel {
-  background: var(--color-panel);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 32px rgba(20, 0, 70, 0.25);
+}
+
+/* A panel with a glowing blue border (instructions). */
+.panel--accent {
+  border: 3px solid var(--color-blue);
+  box-shadow: 0 0 28px rgba(76, 141, 246, 0.45);
 }
 
 /* ===== Buttons ===== */
 .button {
   font: inherit;
   font-size: var(--font-size-h4);
-  padding: 0.6rem 2.5rem;
-  border: none;
+  padding: 0.5rem 2.25rem;
+  border: 3px solid var(--color-teal);
   border-radius: var(--radius-button);
   background: var(--color-button);
   color: var(--color-button-text);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .button:hover:not(:disabled) {
   background: var(--color-button-hover);
+  box-shadow: 0 0 20px rgba(110, 231, 211, 0.55);
 }
 
 .button:active:not(:disabled) {

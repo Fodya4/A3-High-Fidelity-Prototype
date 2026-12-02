@@ -17,6 +17,12 @@ export const TIMING = {
   feedbackMs: 3000, // how long the round result stays on screen
 };
 
+// How long the memorise screen stays up for a sequence of this length.
+// Shared by the game logic and the on-screen memorise timer, so they always agree.
+export function memoriseDuration(length) {
+  return TIMING.showBaseMs + TIMING.showPerMoveMs * length;
+}
+
 export function useSequenceGame() {
   const [state, dispatch] = useReducer(gameReducer, initialGameState);
   const { phase, sequence, progress, passed } = state;
@@ -24,10 +30,9 @@ export function useSequenceGame() {
   // Memorise phase: show prompts, then start the countdown.
   useEffect(() => {
     if (phase !== "show") return;
-    const duration = TIMING.showBaseMs + TIMING.showPerMoveMs * sequence.length;
     const timeoutId = setTimeout(
       () => dispatch({ type: "BEGIN_COUNTDOWN" }),
-      duration
+      memoriseDuration(sequence.length)
     );
     return () => clearTimeout(timeoutId);
   }, [phase, sequence]);

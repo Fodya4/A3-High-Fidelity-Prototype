@@ -12,10 +12,11 @@ function AnalyzingScreen({ onDone }) {
   const [step, setStep] = useState(0);
   const finish = useEffectEvent(() => onDone());
   const done = step === CHECKPOINTS.length - 1;
+  const value = CHECKPOINTS[step];
 
   useEffect(() => {
     const timeoutId = setTimeout(
-      () => (done ? finish() : setStep((value) => value + 1)),
+      () => (done ? finish() : setStep((current) => current + 1)),
       done ? DONE_HOLD_MS : STEP_MS
     );
     return () => clearTimeout(timeoutId);
@@ -28,7 +29,12 @@ function AnalyzingScreen({ onDone }) {
           ? "Information saved, analyzed, and transferred."
           : "Generating Your AI Image..."}
       </h1>
-      <ProgressBar value={CHECKPOINTS[step]} label="Generating" />
+      <div className="analyzing__progress">
+        <ProgressBar value={value} label="Generating" />
+        <span className="analyzing__percent countdown-number">
+          {Math.round(value * 100)}%
+        </span>
+      </div>
     </section>
   );
 }

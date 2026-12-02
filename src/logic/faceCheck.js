@@ -4,12 +4,32 @@ import { getMainPose } from "./poseUtils";
 export const FACE_CONFIDENCE = 0.5;
 const FACE_POINTS = ["nose", "left_eye", "right_eye"];
 
-// True when the main person's nose and both eyes are confidently detected.
-export function isFaceVisible(poses) {
+// Where the nose must be, as fractions of the camera frame (0 = left/top, 1 = right/bottom).
+// Matches the area covered by the face outline drawn over the camera.
+export const FACE_ZONE = { left: 0.3, right: 0.7, top: 0.1, bottom: 0.55 };
+
+// True when the main person's nose and both eyes are confidently detected
+// AND their face is inside the outline area.
+// frame is { width, height } of the camera in pixels.
+export function isFaceVisible(poses, frame) {
   const pose = getMainPose(poses);
   if (!pose) return false;
-  return FACE_POINTS.every((name) => {
-    const point = pose.keypoints.find((keypoint) => keypoint.name === name);
-    return point && point.confidence >= FACE_CONFIDENCE;
-  });
+
+  const points = FACE_POINTS.map((name) =>
+    pose.keypoints.find((keypoint) => keypoint.name === name)
+  );
+  if (!points.every((point) => point && point.confidence >= FACE_CONFIDENCE))
+    return false;
+
+  if (!frame?.width) return true; // no frame size yet: skip the position check
+
+  const [nose] = points;
+  const x = nose.x / frame.width;
+  const y = nose.y / frame.height;
+  return (
+    x >= FACE_ZONE.left &&
+    x <= FACE_ZONE.right &&
+    y >= FACE_ZONE.top &&
+    y <= FACE_ZONE.bottom
+  );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BackgroundWaves from "./components/shared/BackgroundWaves";
 import StartScreen from "./components/screens/StartScreen";
 import TermsOfService from "./components/screens/TermsOfService";
 import MovementGame from "./components/screens/MovementGame";
@@ -11,7 +12,7 @@ import { createAuction } from "./logic/auction";
 const MAX_PARTICIPANTS = 30;
 
 // The visitor journey, in order:
-// start → consent → game (instructions + play) → analyzing → marketplace → (back to start)
+// start → consent → game (instructions + position + play) → analyzing → marketplace → (back to start)
 function App() {
   const [stage, setStage] = useState("start");
   const [participant, setParticipant] = useState(null); // the current visitor
@@ -28,7 +29,8 @@ function App() {
       portrait,
       snapshots,
       profile,
-      auction: createAuction(priceFor(profile)), // scripted once, played back in the marketplace
+      // Scripted once, played back in the marketplace. Bids start from the itemised price.
+      auction: createAuction(priceFor(profile, snapshots)),
     };
     setSubjectCount(number);
     setParticipant(newParticipant);
@@ -47,6 +49,7 @@ function App() {
 
   return (
     <main className="app">
+      <BackgroundWaves />
       {stage === "start" && <StartScreen onBegin={() => setStage("consent")} />}
       {stage === "consent" && (
         <TermsOfService onAccept={() => setStage("game")} />

@@ -7,6 +7,7 @@ export function buildProfile(history) {
   const totalAttempts = attempts.length;
   const correct = attempts.filter((attempt) => attempt.correct).length;
   const missed = attempts.filter((attempt) => attempt.actual === null).length;
+  const incorrect = totalAttempts - correct - missed; // did a movement, but the wrong one
 
   // Response time only counts attempts where they actually did something (not time-outs).
   const responded = attempts.filter((attempt) => attempt.actual !== null);
@@ -22,11 +23,13 @@ export function buildProfile(history) {
 
   const stats = {
     compliance: totalAttempts ? correct / totalAttempts : 0, // 0 to 1
+    correct,
+    incorrect,
+    missed,
     avgResponseMs,
     roundsPassed: passedRounds.length,
     totalRounds: TOTAL_ROUNDS,
     longestSequence,
-    missed,
     totalAttempts,
   };
 

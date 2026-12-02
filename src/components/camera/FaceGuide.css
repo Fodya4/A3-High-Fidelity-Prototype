@@ -1,0 +1,21 @@
+/* Sits over the top-centre of the camera, where the face should go. */
+.face-guide {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 42%;
+  transform: translateX(-50%);
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 3;
+  stroke-dasharray: 10 8; /* dashed: waiting */
+  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+  transition: stroke 0.2s ease, filter 0.2s ease;
+}
+
+.face-guide--ready {
+  stroke: var(--color-green);
+  stroke-dasharray: none; /* solid: face detected */
+  filter: drop-shadow(0 0 10px var(--color-green));
+}
