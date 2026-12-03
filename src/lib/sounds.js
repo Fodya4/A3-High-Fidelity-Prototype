@@ -13,7 +13,7 @@ const EFFECTS = {
   incorrect: { src: incorrectSrc, volume: 0.8 },
   pic_confirm: { src: picConfirmSrc, volume: 0.9 },
 };
-const BACKGROUND_VOLUME = 0.25; // quiet, so it sets the mood without drowning the effects
+const BACKGROUND_VOLUME = 1.25; // quiet, so it sets the mood without drowning the effects
 
 // Load every sound once, when the app starts, so they play instantly later.
 const effects = Object.fromEntries(
