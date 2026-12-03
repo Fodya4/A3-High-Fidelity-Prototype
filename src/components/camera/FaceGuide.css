@@ -1,9 +1,9 @@
 /* Sits over the top-centre of the camera, where the face should go. */
 .face-guide {
   position: absolute;
-  top: 6%;
+  top: 3%;
   left: 50%;
-  width: 42%;
+  width: 62%; /* bigger after group testing (was 42%) */
   transform: translateX(-50%);
   fill: none;
   stroke: rgba(255, 255, 255, 0.85);

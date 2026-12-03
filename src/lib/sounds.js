@@ -1,10 +1,10 @@
 // All sound effects in one place. Imported (not referenced by path) so Vite
 // adds the right base path for GitHub Pages.
-import clickSrc from "../assets/sounds/click_sfx.m4a";
-import correctSrc from "../assets/sounds/correct_sfx.m4a";
-import incorrectSrc from "../assets/sounds/incorrect_sfx.m4a";
-import picConfirmSrc from "../assets/sounds/pic_confirm_sfx.m4a";
-import backgroundSrc from "../assets/sounds/background_sfx.m4a";
+import clickSrc from "../assets/sounds/click_sfx.mp3";
+import correctSrc from "../assets/sounds/correct_sfx.mp3";
+import incorrectSrc from "../assets/sounds/incorrect_sfx.mp3";
+import picConfirmSrc from "../assets/sounds/pic_confirm_sfx.mp3";
+import backgroundSrc from "../assets/sounds/background_sfx.mp3";
 
 // Volume for each sound, from 0 (silent) to 1 (full). Tune by ear.
 const EFFECTS = {

@@ -5,8 +5,8 @@ export const FACE_CONFIDENCE = 0.5;
 const FACE_POINTS = ["nose", "left_eye", "right_eye"];
 
 // Where the nose must be, as fractions of the camera frame (0 = left/top, 1 = right/bottom).
-// Matches the area covered by the face outline drawn over the camera.
-export const FACE_ZONE = { left: 0.3, right: 0.7, top: 0.1, bottom: 0.55 };
+// Matches the area covered by the face outline drawn over the camera (widened with the bigger outline).
+export const FACE_ZONE = { left: 0.25, right: 0.75, top: 0.08, bottom: 0.6 };
 
 // True when the main person's nose and both eyes are confidently detected
 // AND their face is inside the outline area.

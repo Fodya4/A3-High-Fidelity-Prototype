@@ -1,5 +1,8 @@
 /* ===== Memorise timer (Screen 4) ===== */
+/* Starts all teal (time left); pink fills from the left towards the right as time runs out.
+   Same colour meaning as the ring on Screen 5: teal = time left, pink = time gone. */
 .memorise-timer {
+  position: relative;
   width: 100%;
   max-width: 900px;
   height: 16px;
@@ -11,21 +14,24 @@
 }
 
 .memorise-timer__fill {
+  position: absolute;
+  top: 0;
+  left: 0; /* anchored to the left, so it grows rightwards */
   height: 100%;
-  width: 100%;
+  width: 0%;
   border-radius: inherit;
   background: var(--color-pink-deep);
-  animation-name: memorise-drain;
+  animation-name: memorise-fill;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
 
-@keyframes memorise-drain {
+@keyframes memorise-fill {
   from {
-    width: 100%;
+    width: 0%;
   }
   to {
-    width: 0%;
+    width: 100%;
   }
 }
 
@@ -94,6 +100,7 @@
 }
 
 /* ===== Result bars (Screen 5) ===== */
+/* Always one row: bars share the width equally (up to 190px each), so 6 fit side by side. */
 .result-bars {
   list-style: none;
   margin: 0;
@@ -101,13 +108,15 @@
   width: 100%;
   max-width: 1100px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 1rem 1.5rem;
+  gap: 1.25rem;
 }
 
 .result-bars__item {
-  width: clamp(100px, 13vw, 190px);
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 190px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -125,6 +134,7 @@
 .result-bars__label {
   font-size: 0.95rem;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .result-bars__item--correct .result-bars__bar {
